@@ -49,6 +49,9 @@
 				<entry key="org.openmrs.module.idgen.validator.LuhnMod30IdentifierValidator">
 					<bean class="org.openmrs.module.idgen.validator.LuhnMod30IdentifierValidator"/>
 				</entry>
+				<entry key="org.openmrs.module.idgen.validator.Mod223IdentifierValidator">
+					<bean class="org.openmrs.module.idgen.validator.Mod223IdentifierValidator"/>
+				</entry>
 			</map>
 		</property>
 	</bean>
