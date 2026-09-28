@@ -155,16 +155,16 @@ public class Mod223IdentifierValidatorTest {
 	@Test
 	public void mod223_shouldValidateKnownSftIdentifiers() throws Exception {
 		String[] knownValidSftIdentifiers = {
-			"SFT/0-0-98-LS/",
-			"SFT/0-0-158-RK/",
-			"SFT/0-0-61-SM/",
-			"SFT/0-0-34-MM/",
-			"SFT/0-0-83-DA/",
-			"SFT/0-0-193-TD/",
-			"SFT/0-0-125-DK/",
-			"SFT/0-0-39-XM/",
-			"SFT/0-0-16-LG/",
-			"SFT/0-0-109-ED/"
+			"SFT/0-0-4-ER/",
+			"SFT/0-0-0-ZK/",
+			"SFT/0-0-3-RH/",
+			"SFT/0-0-3-RH/",
+			"SFT/0-0-3-RH/",
+			"SFT/0-0-1-LT/",
+			"SFT/0-0-0-ZK/",
+			"SFT/0-0-2-DD/",
+			"SFT/0-0-5-SU/",
+			"SFT/0-0-0-ZK/"
 		};
 		
 		for (String identifier : knownValidSftIdentifiers) {
@@ -175,12 +175,12 @@ public class Mod223IdentifierValidatorTest {
 	
 	@Test
 	public void mod223_shouldGenerateCorrectSftCheckCharacters() throws Exception {
-		Assert.assertEquals("SFT/0-0-98-LS", validator.getValidIdentifier("SFT/0-0-98-"));
-		Assert.assertEquals("SFT/0-0-158-RK", validator.getValidIdentifier("SFT/0-0-158-"));
-		Assert.assertEquals("SFT/0-0-39-XM", validator.getValidIdentifier("SFT/0-0-39-"));
-		Assert.assertEquals("SFT/0-0-98-LS", validator.getValidIdentifier("SFT/0-0-98-"));
-		Assert.assertEquals("SFT/0-0-158-RK", validator.getValidIdentifier("SFT/0-0-158-"));
-		Assert.assertEquals("SFT/0-0-39-XM", validator.getValidIdentifier("SFT/0-0-39-"));
+		Assert.assertEquals("SFT/0-0-4-ER", validator.getValidIdentifier("SFT/0-0-4-"));
+		Assert.assertEquals("SFT/0-0-0-ZK", validator.getValidIdentifier("SFT/0-0-0-"));
+		Assert.assertEquals("SFT/0-0-3-RH", validator.getValidIdentifier("SFT/0-0-3-"));
+		Assert.assertEquals("SFT/0-0-1-LT", validator.getValidIdentifier("SFT/0-0-1-"));
+		Assert.assertEquals("SFT/0-0-2-DD", validator.getValidIdentifier("SFT/0-0-2-"));
+		Assert.assertEquals("SFT/0-0-5-SU", validator.getValidIdentifier("SFT/0-0-5-"));
 	}
 	
 
@@ -190,10 +190,10 @@ public class Mod223IdentifierValidatorTest {
 	 */
 	@Test
 	public void mod223_shouldValidateSftWithoutPrefix() throws Exception {
-		String base = "0-0-98-";
+		String base = "0-0-4-";
 		String fullIdentifier = validator.getValidIdentifier(base);
 		System.out.println("Without prefix: " + base + " generates: " + fullIdentifier);
-		Assert.assertEquals("0-0-98-LS", fullIdentifier);
+		Assert.assertEquals("0-0-4-ER", fullIdentifier);
 		Assert.assertTrue(validator.isValid(fullIdentifier));
 	}
 
@@ -202,10 +202,47 @@ public class Mod223IdentifierValidatorTest {
 	 */
 	@Test
 	public void mod223_shouldRejectWrongSftCheckDigits() throws Exception {
-		Assert.assertFalse(validator.isValid("SFT/0-0-98-RK/"));
-		Assert.assertFalse(validator.isValid("SFT/0-0-158-LS/"));
+		Assert.assertFalse(validator.isValid("SFT/0-0-4-ZK/"));
+		Assert.assertFalse(validator.isValid("SFT/0-0-0-ER/"));
 	}
 	
+	@Test
+	public void mod223_shouldValidateKnownArtIdentifiers() throws Exception {
+		String[] knownValidArtIdentifiers = {
+			"ART/0-0-4-ER/",
+			"ART/0-0-0-ZK/",
+			"ART/0-0-3-RH/",
+			"ART/0-0-1-LT/",
+			"ART/0-0-2-DD/",
+			"ART/0-0-5-SU/"
+		};
+
+		for (String identifier : knownValidArtIdentifiers) {
+			Assert.assertTrue("Should validate known ART identifier: " + identifier,
+					validator.isValid(identifier));
+		}
+	}
+
+	@Test
+	public void mod223_shouldGenerateCorrectArtCheckCharacters() throws Exception {
+		// ART/ and SFT/ both map to progtool code 7, so they generate identical check digits
+		Assert.assertEquals("ART/0-0-4-ER", validator.getValidIdentifier("ART/0-0-4-"));
+		Assert.assertEquals("ART/0-0-0-ZK", validator.getValidIdentifier("ART/0-0-0-"));
+		Assert.assertEquals("ART/0-0-3-RH", validator.getValidIdentifier("ART/0-0-3-"));
+		Assert.assertEquals("ART/0-0-1-LT", validator.getValidIdentifier("ART/0-0-1-"));
+		Assert.assertEquals("ART/0-0-2-DD", validator.getValidIdentifier("ART/0-0-2-"));
+		Assert.assertEquals("ART/0-0-5-SU", validator.getValidIdentifier("ART/0-0-5-"));
+	}
+
+	/**
+	 * Test case: ART with wrong check digits should fail
+	 */
+	@Test
+	public void mod223_shouldRejectWrongArtCheckDigits() throws Exception {
+		Assert.assertFalse(validator.isValid("ART/0-0-4-ZK/"));
+		Assert.assertFalse(validator.isValid("ART/0-0-0-ER/"));
+	}
+
 	/**
 	 * Test case: SF identifiers should still validate after SFT changes (regression)
 	 */

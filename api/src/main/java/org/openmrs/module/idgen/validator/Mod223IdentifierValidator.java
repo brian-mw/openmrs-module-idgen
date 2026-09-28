@@ -56,6 +56,7 @@ public class Mod223IdentifierValidator implements IdentifierValidator {
 	// Map of identifier prefixes to their corresponding progtool codes
 	private static final Map<String, Integer> PREFIX_TO_PROGTOOL = new HashMap<>();
 	static {
+		PREFIX_TO_PROGTOOL.put("ART/", 7);
 		PREFIX_TO_PROGTOOL.put("SFT/", 7);
 		PREFIX_TO_PROGTOOL.put("SF/", 3);
 		PREFIX_TO_PROGTOOL.put("SFP/", 4);
@@ -86,20 +87,15 @@ public class Mod223IdentifierValidator implements IdentifierValidator {
 			
 			// If no prefix detected, use sft progtool code for generation
 			int progtoolCode = components.progtoolCode != null ? components.progtoolCode : SFT_PROGTOOL_CODE;
-			
+
 			// Generate check characters
-			String checkChars;
-			if (progtoolCode == SFT_PROGTOOL_CODE) {
-				checkChars = generateSftCheckCharacters(components.batchNumber, components.bookNumber, components.recordNumber);
-			} else {
-				checkChars = generateCheckCharacters(
-					components.batchNumber,
-					components.bookNumber, 
-					components.recordNumber, 
-					progtoolCode
-				);
-			}
-			
+			String checkChars = generateCheckCharacters(
+				components.batchNumber,
+				components.bookNumber,
+				components.recordNumber,
+				progtoolCode
+			);
+
 			return undecoratedIdentifier + checkChars;
 		} catch (Exception e) {
 			throw new UnallowedIdentifierException("Invalid identifier format: " + undecoratedIdentifier, e);
@@ -189,55 +185,18 @@ public class Mod223IdentifierValidator implements IdentifierValidator {
 	 * @return two check characters from the alphabet
 	 */
 	private String generateCheckCharacters(long batchNumber, long bookNumber, long recordNumber, int progtoolCode) {
+		// Multiplying zero-pads bookNumber to RECORD_NUMBER_WIDTH digits
+		long batchBundle = batchNumber * (long) Math.pow(10, RECORD_NUMBER_WIDTH) + bookNumber;
+
 		// Pad record number to the specified width and reverse it
 		String recordNumberPadded = String.format("%0" + RECORD_NUMBER_WIDTH + "d", recordNumber);
 		String reversedRecord = new StringBuilder(recordNumberPadded).reverse().toString();
-		
-		// Build filing index: batch + book_number + reversed_record_number
-		String filingIndexString = String.valueOf(batchNumber) + bookNumber + reversedRecord;
+
+		String filingIndexString = String.valueOf(batchBundle) + reversedRecord;
 		long filingIndex = Long.parseLong(filingIndexString);
 		
 		// Calculate check number using Mod 223 formula
 		long checkNumber = (-(filingIndex + progtoolCode)) % MODULO;
-		
-		// Handle negative modulo result
-		if (checkNumber < 0) {
-			checkNumber += MODULO;
-		}
-		
-		// Convert to base-15 representation (2 characters)
-		char firstChar = ALPHABET.charAt((int) (checkNumber / BASE));
-		char secondChar = ALPHABET.charAt((int) (checkNumber % BASE));
-		
-		return String.valueOf(firstChar) + secondChar;
-	}
-	
-	/**
-	 * Generates check characters for SFT identifiers (progtool code 7).
-	 * SFT uses a different filing index construction: the batch_bundle_code_part is
-	 * reconstructed from batch, bundle, and page as:
-	 *   batch * 10^6 + bundle * 10^3 + page
-	 * and the filing index is str(batch_bundle_code_part) + reversed padded page number.
-	 * 
-	 * @param batchNumber the batch number (parsed from format SFT/batch-bundle-page)
-	 * @param bundleNumber the bundle number
-	 * @param recordNumber the page/record number
-	 * @return two check characters from the alphabet
-	 */
-	private String generateSftCheckCharacters(long batchNumber, long bundleNumber, long recordNumber) {
-		// Reconstruct the full batch_bundle_code_part from its components
-		long batchBundleCodePart = (batchNumber * 1_000_000) + (bundleNumber * 1_000 + recordNumber);
-		
-		// Pad record number to the specified width and reverse it
-		String recordNumberPadded = String.format("%0" + RECORD_NUMBER_WIDTH + "d", recordNumber);
-		String reversedRecord = new StringBuilder(recordNumberPadded).reverse().toString();
-		
-		// Build filing index: batch_bundle_code_part + reversed_record_number
-		String filingIndexString = String.valueOf(batchBundleCodePart) + reversedRecord;
-		long filingIndex = Long.parseLong(filingIndexString);
-		
-		// Calculate check number using Mod 223 formula
-		long checkNumber = (-(filingIndex + SFT_PROGTOOL_CODE)) % MODULO;
 		
 		// Handle negative modulo result
 		if (checkNumber < 0) {
@@ -318,33 +277,23 @@ public class Mod223IdentifierValidator implements IdentifierValidator {
 	private boolean validateCheckDigits(IdentifierComponents components, String checkDigits) {
 		// If prefix was detected, validate with that specific progtool code
 		if (components.progtoolCode != null) {
-			String expected;
-			if (components.progtoolCode == SFT_PROGTOOL_CODE) {
-				expected = generateSftCheckCharacters(components.batchNumber, components.bookNumber, components.recordNumber);
-			} else {
-				expected = generateCheckCharacters(
-					components.batchNumber,
-					components.bookNumber, 
-					components.recordNumber, 
-					components.progtoolCode
+			String expected= generateCheckCharacters(
+				components.batchNumber,
+				components.bookNumber, 
+				components.recordNumber, 
+				components.progtoolCode
 				);
-			}
 			return expected.equals(checkDigits);
 		}
 		
 		// No prefix detected - try all valid progtool codes
 		for (int progtoolCode : VALID_PROGTOOL_CODES) {
-			String expected;
-			if (progtoolCode == SFT_PROGTOOL_CODE) {
-				expected = generateSftCheckCharacters(components.batchNumber, components.bookNumber, components.recordNumber);
-			} else {
-				expected = generateCheckCharacters(
-					components.batchNumber,
-					components.bookNumber, 
-					components.recordNumber, 
-					progtoolCode
-				);
-			}
+			String expected = generateCheckCharacters(
+				components.batchNumber,
+				components.bookNumber,
+				components.recordNumber,
+				progtoolCode
+			);
 			if (expected.equals(checkDigits)) {
 				return true;
 			}
